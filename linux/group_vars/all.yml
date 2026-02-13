@@ -1,1 +1,1 @@
-desktop_user: "{{ ansible_env.USER | default(ansible_user_id) }}"
+desktop_user: "{{ lookup('env', 'USER') }}"
