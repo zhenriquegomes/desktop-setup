@@ -1,32 +1,56 @@
+# =============================
+# Verificar se GNOME Shell esta instalado
+# =============================
+- name: Verificar se GNOME Shell esta disponivel
+  command: gnome-shell --version
+  register: gnome_check
+  changed_when: false
+  failed_when: false
+
+- name: Avisar se GNOME Shell nao esta instalado
+  debug:
+    msg: "GNOME Shell nao encontrado. Pulando instalacao de extensoes."
+  when: gnome_check.rc != 0
+
+# =============================
+# Extension Manager (Flatpak)
+# =============================
 - name: Instalar Extension Manager
   flatpak:
     name: com.mattjakeman.ExtensionManager
     state: present
     remote: flathub
+  when: gnome_check.rc == 0
 
-- name: Criar diretório base de extensões
+# =============================
+# Instalar extensoes GNOME
+# =============================
+- name: Criar diretorio base de extensoes
   file:
     path: "/home/{{ desktop_user }}/.local/share/gnome-shell/extensions"
     state: directory
     owner: "{{ desktop_user }}"
     group: "{{ desktop_user }}"
     mode: '0755'
+  when: gnome_check.rc == 0
 
-- name: Criar diretório temporário
+- name: Criar diretorio temporario
   file:
     path: "/tmp/gnome-extensions"
     state: directory
     mode: '0755'
+  when: gnome_check.rc == 0
 
-- name: Baixar extensão {{ item.name }}
+- name: Baixar extensao {{ item.name }}
   get_url:
     url: "{{ item.url }}"
     dest: "/tmp/gnome-extensions/{{ item.name }}.zip"
   loop: "{{ gnome_extensions }}"
   loop_control:
     label: "{{ item.name }}"
+  when: gnome_check.rc == 0
 
-- name: Criar diretório temporário para {{ item.name }}
+- name: Criar diretorio temporario para {{ item.name }}
   file:
     path: "/tmp/gnome-extensions/{{ item.name }}"
     state: directory
@@ -34,8 +58,9 @@
   loop: "{{ gnome_extensions }}"
   loop_control:
     label: "{{ item.name }}"
+  when: gnome_check.rc == 0
 
-- name: Extrair extensão {{ item.name }}
+- name: Extrair extensao {{ item.name }}
   unarchive:
     src: "/tmp/gnome-extensions/{{ item.name }}.zip"
     dest: "/tmp/gnome-extensions/{{ item.name }}"
@@ -43,6 +68,7 @@
   loop: "{{ gnome_extensions }}"
   loop_control:
     label: "{{ item.name }}"
+  when: gnome_check.rc == 0
 
 - name: Ler metadata e atualizar UUID
   slurp:
@@ -52,6 +78,7 @@
   loop_control:
     index_var: loop_index
     label: "{{ item.name }}"
+  when: gnome_check.rc == 0
 
 - name: Atualizar UUID no fato
   set_fact:
@@ -65,8 +92,9 @@
   loop_control:
     index_var: loop_index
     label: "{{ item.name }}"
+  when: gnome_check.rc == 0
 
-- name: Instalar extensão {{ item.name }}
+- name: Instalar extensao {{ item.name }}
   copy:
     src: "/tmp/gnome-extensions/{{ item.name }}/"
     dest: "/home/{{ desktop_user }}/.local/share/gnome-shell/extensions/{{ item.uuid }}"
@@ -76,4 +104,13 @@
   loop: "{{ gnome_extensions }}"
   loop_control:
     label: "{{ item.name }}"
+  when: gnome_check.rc == 0
 
+# =============================
+# Limpeza
+# =============================
+- name: Remover diretorio temporario de extensoes
+  file:
+    path: "/tmp/gnome-extensions"
+    state: absent
+  when: gnome_check.rc == 0

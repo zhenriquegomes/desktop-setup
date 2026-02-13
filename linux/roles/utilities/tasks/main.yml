@@ -1,0 +1,186 @@
+# =============================
+# Flatpaks (universais)
+# =============================
+- name: Instalar Bitwarden
+  flatpak:
+    name: com.bitwarden.desktop
+    state: present
+    remote: flathub
+
+- name: Instalar Bottles
+  flatpak:
+    name: com.usebottles.bottles
+    state: present
+    remote: flathub
+
+# =============================
+# Cloudflare Warp
+# =============================
+- name: Baixar o repositorio Cloudflare Warp (RedHat)
+  become: true
+  get_url:
+    url: https://pkg.cloudflareclient.com/cloudflare-warp-ascii.repo
+    dest: /etc/yum.repos.d/cloudflare-warp.repo
+    mode: '0644'
+    force: no
+  when: ansible_os_family == "RedHat"
+
+- name: Atualizar cache do DNF
+  become: true
+  dnf:
+    update_cache: yes
+  when: ansible_os_family == "RedHat"
+
+- name: Instalar Cloudflare Warp (RedHat)
+  become: true
+  dnf:
+    name: cloudflare-warp
+    state: present
+  when: ansible_os_family == "RedHat"
+
+- name: Adicionar chave GPG do Cloudflare Warp (Debian)
+  become: true
+  shell: >
+    curl -fsSL https://pkg.cloudflareclient.com/pubkey.gpg |
+    gpg --yes --dearmor --output /usr/share/keyrings/cloudflare-warp-archive-keyring.gpg
+  args:
+    creates: /usr/share/keyrings/cloudflare-warp-archive-keyring.gpg
+  when: ansible_os_family == "Debian"
+
+- name: Adicionar repositorio Cloudflare Warp (Debian)
+  become: true
+  apt_repository:
+    repo: "deb [signed-by=/usr/share/keyrings/cloudflare-warp-archive-keyring.gpg] https://pkg.cloudflareclient.com/ {{ ansible_distribution_release }} main"
+    filename: cloudflare-client
+    state: present
+  when: ansible_os_family == "Debian"
+
+- name: Instalar Cloudflare Warp (Debian)
+  become: true
+  apt:
+    name: cloudflare-warp
+    state: present
+    update_cache: yes
+  when: ansible_os_family == "Debian"
+
+# =============================
+# Mais Flatpaks (universais)
+# =============================
+- name: Instalar Embellish
+  flatpak:
+    name: io.github.getnf.embellish
+    state: present
+    remote: flathub
+
+- name: Instalar Flatseal
+  flatpak:
+    name: com.github.tchx84.Flatseal
+    state: present
+    remote: flathub
+
+# =============================
+# LinuxToys
+# =============================
+- name: Baixar arquivo do repositorio LinuxToys (RedHat)
+  become: true
+  get_url:
+    url: "https://copr.fedorainfracloud.org/coprs/psygreg/linuxtoys/repo/fedora-{{ ansible_distribution_major_version }}/psygreg-linuxtoys-fedora-{{ ansible_distribution_major_version }}.repo"
+    dest: /etc/yum.repos.d/psygreg-linuxtoys.repo
+    mode: '0644'
+    force: no
+  when: ansible_os_family == "RedHat"
+
+- name: Instalar LinuxToys (RedHat)
+  become: true
+  dnf:
+    name: linuxtoys
+    state: present
+  when: ansible_os_family == "RedHat"
+
+- name: Adicionar PPA do LinuxToys (Debian)
+  become: true
+  apt_repository:
+    repo: ppa:psygreg/linuxtoys
+    state: present
+  when: ansible_os_family == "Debian"
+
+- name: Instalar LinuxToys (Debian)
+  become: true
+  apt:
+    name: linuxtoys
+    state: present
+    update_cache: yes
+  when: ansible_os_family == "Debian"
+
+# =============================
+# Mais Flatpaks (universais)
+# =============================
+- name: Instalar Menu Editor
+  flatpak:
+    name: page.codeberg.libre_menu_editor.LibreMenuEditor
+    state: present
+    remote: flathub
+
+- name: Instalar MangoJuice
+  flatpak:
+    name: io.github.radiolamp.mangojuice
+    state: present
+    remote: flathub
+
+- name: Instalar MissionCenter
+  flatpak:
+    name: io.missioncenter.MissionCenter
+    state: present
+    remote: flathub
+
+# =============================
+# SCRCPY
+# =============================
+- name: Baixar arquivo do repositorio SCRCPY (RedHat)
+  become: true
+  get_url:
+    url: "https://copr.fedorainfracloud.org/coprs/zeno/scrcpy/repo/fedora-{{ ansible_distribution_major_version }}/zeno-scrcpy-fedora-{{ ansible_distribution_major_version }}.repo"
+    dest: /etc/yum.repos.d/zeno-scrcpy.repo
+    mode: '0644'
+    force: no
+  when: ansible_os_family == "RedHat"
+
+- name: Instalar SCRCPY (RedHat)
+  become: true
+  dnf:
+    name: "{{ scrcpy_package }}"
+    state: present
+  when: ansible_os_family == "RedHat"
+
+- name: Instalar SCRCPY (Debian)
+  become: true
+  apt:
+    name: "{{ scrcpy_package }}"
+    state: present
+  when: ansible_os_family == "Debian"
+
+# =============================
+# GNOME Tweaks
+# =============================
+- name: Instalar GNOME Tweaks (RedHat)
+  become: true
+  dnf:
+    name: "{{ gnome_tweaks_package }}"
+    state: present
+  when: ansible_os_family == "RedHat"
+
+- name: Instalar GNOME Tweaks (Debian)
+  become: true
+  apt:
+    name: "{{ gnome_tweaks_package }}"
+    state: present
+  when: ansible_os_family == "Debian"
+
+# =============================
+# Mais Flatpaks (universais)
+# =============================
+- name: Instalar Wardrobe
+  flatpak:
+    name: io.github.swordpuffin.wardrobe
+    state: present
+    remote: flathub

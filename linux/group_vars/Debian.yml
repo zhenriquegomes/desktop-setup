@@ -1,0 +1,30 @@
+dev_tools_packages:
+  - build-essential
+
+kernel_dev_packages:
+  - linux-headers-generic
+  - gcc
+
+nvidia_packages:
+  - nvidia-driver-560
+  - nvidia-settings
+
+lazyvim_deps:
+  - git
+  - make
+  - gcc
+  - neovim
+  - python3-pip
+  - python3
+  - npm
+  - nodejs
+  - cargo
+  - ripgrep
+  - fd-find
+  - fzf
+  - curl
+
+scrcpy_package: scrcpy
+gnome_tweaks_package: gnome-tweaks
+steam_package: steam
+zsh_package: zsh

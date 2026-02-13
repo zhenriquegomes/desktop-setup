@@ -1,6 +1,0 @@
-fedora_version: 42
-desktop_user: desktop-automate
-ansible_python_interpreter: /usr/bin/python3.13
-ansible_user: desktop-automate
-ansible_password: 567324
-ansible_become_password: 567324
