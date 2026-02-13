@@ -128,3 +128,134 @@
     name: io.podman_desktop.PodmanDesktop
     state: present
     remote: flathub
+
+# =============================
+# Go (Golang)
+# =============================
+- name: Obter versao mais recente do Go
+  uri:
+    url: https://go.dev/dl/?mode=json
+    return_content: yes
+  register: go_releases
+
+- name: Extrair URL do tarball do Go
+  set_fact:
+    go_tar_url: "{{ (go_releases.json | first).files | selectattr('os', 'equalto', 'linux') | selectattr('arch', 'equalto', 'amd64') | map(attribute='filename') | first }}"
+    go_version: "{{ (go_releases.json | first).version }}"
+
+- name: Construir URL completa do Go
+  set_fact:
+    go_download_url: "https://go.dev/dl/{{ go_tar_url }}"
+
+- name: Verificar se Go ja esta instalado
+  stat:
+    path: /usr/local/go/bin/go
+  register: go_binary
+
+- name: Baixar tarball do Go
+  get_url:
+    url: "{{ go_download_url }}"
+    dest: "/tmp/{{ go_tar_url }}"
+    mode: '0644'
+  when: not go_binary.stat.exists
+
+- name: Remover instalacao anterior do Go (se existir)
+  become: true
+  file:
+    path: /usr/local/go
+    state: absent
+  when: not go_binary.stat.exists
+
+- name: Instalar Go em /usr/local
+  become: true
+  shell: tar -C /usr/local -xzf /tmp/{{ go_tar_url }}
+  args:
+    creates: /usr/local/go/bin/go
+
+- name: Limpar tarball do Go
+  file:
+    path: "/tmp/{{ go_tar_url }}"
+    state: absent
+
+# =============================
+# lf (terminal file manager)
+# =============================
+- name: Obter URL da ultima release do lf
+  uri:
+    url: https://api.github.com/repos/gokcehan/lf/releases/latest
+    return_content: yes
+  register: lf_release
+
+- name: Extrair URL do binario do lf para Linux
+  set_fact:
+    lf_tar_url: "{{ (lf_release.json.assets | selectattr('name', 'match', '^lf-linux-amd64\\.tar\\.gz$') | list)[0].browser_download_url }}"
+
+- name: Baixar tarball do lf
+  get_url:
+    url: "{{ lf_tar_url }}"
+    dest: "/tmp/lf-linux-amd64.tar.gz"
+    mode: '0644'
+
+- name: Instalar lf em /usr/local/bin
+  become: true
+  shell: tar xzf /tmp/lf-linux-amd64.tar.gz -C /usr/local/bin lf
+  args:
+    creates: /usr/local/bin/lf
+
+- name: Limpar tarball do lf
+  file:
+    path: /tmp/lf-linux-amd64.tar.gz
+    state: absent
+
+# =============================
+# Configuracao PATH do Go
+# =============================
+- name: Verificar se PATH do Go ja esta configurado no .zshrc
+  become: false
+  shell: grep -q '/usr/local/go/bin' "/home/{{ desktop_user }}/.zshrc"
+  register: go_path_check
+  failed_when: false
+  changed_when: false
+
+- name: Adicionar /usr/local/go/bin ao PATH no .zshrc
+  become: false
+  lineinfile:
+    path: "/home/{{ desktop_user }}/.zshrc"
+    line: 'export PATH="$PATH:/usr/local/go/bin"'
+    state: present
+    create: yes
+  when: go_path_check.rc != 0
+
+- name: Verificar se PATH do ~/go/bin ja esta configurado no .zshrc
+  become: false
+  shell: grep -q '$HOME/go/bin' "/home/{{ desktop_user }}/.zshrc"
+  register: gopath_check
+  failed_when: false
+  changed_when: false
+
+- name: Adicionar ~/go/bin ao PATH no .zshrc
+  become: false
+  lineinfile:
+    path: "/home/{{ desktop_user }}/.zshrc"
+    line: 'export PATH="$PATH:$HOME/go/bin"'
+    state: present
+    create: yes
+  when: gopath_check.rc != 0
+
+- name: Verificar instalacao do Go
+  shell: /usr/local/go/bin/go version
+  register: go_version_check
+  changed_when: false
+
+- name: Exibir versao instalada do Go
+  debug:
+    msg: "Go instalado: {{ go_version_check.stdout }}"
+
+- name: Verificar instalacao do lf
+  shell: /usr/local/bin/lf -version
+  register: lf_version_check
+  changed_when: false
+
+- name: Exibir versao instalada do lf
+  debug:
+    msg: "lf instalado: {{ lf_version_check.stdout }}"
