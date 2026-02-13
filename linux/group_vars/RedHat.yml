@@ -1,0 +1,33 @@
+dev_tools_packages:
+  - "@C Development Tools and Libraries"
+  - "@Development Tools"
+
+kernel_dev_packages:
+  - kernel-devel
+  - kernel-headers
+  - gcc
+
+nvidia_packages:
+  - akmod-nvidia
+  - xorg-x11-drv-nvidia-cuda
+  - nvidia-settings
+
+lazyvim_deps:
+  - git
+  - make
+  - gcc
+  - neovim
+  - python3-pip
+  - python3
+  - npm
+  - nodejs
+  - cargo
+  - ripgrep
+  - fd-find
+  - fzf
+  - curl
+
+scrcpy_package: scrcpy
+gnome_tweaks_package: gnome-tweaks
+steam_package: steam
+zsh_package: zsh

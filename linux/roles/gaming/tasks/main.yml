@@ -1,0 +1,172 @@
+# =============================
+# lsfg-vk
+# =============================
+- name: Obter a URL da ultima release do lsfg-vk
+  uri:
+    url: https://api.github.com/repos/PancakeTAS/lsfg-vk/releases/latest
+    return_content: yes
+  register: lsfg_release
+
+- name: Extrair URL do RPM x86_64 (RedHat)
+  set_fact:
+    lsfg_pkg_url: "{{ (lsfg_release.json.assets | selectattr('name', 'match', 'lsfg-vk-.*\\.x86_64\\.rpm') | list)[0].browser_download_url }}"
+  when: ansible_os_family == "RedHat"
+
+- name: Extrair URL do DEB amd64 (Debian)
+  set_fact:
+    lsfg_pkg_url: "{{ (lsfg_release.json.assets | selectattr('name', 'match', '.*\\.deb') | list)[0].browser_download_url }}"
+  when: ansible_os_family == "Debian"
+
+- name: Baixar o pacote do lsfg-vk
+  get_url:
+    url: "{{ lsfg_pkg_url }}"
+    dest: "/tmp/{{ lsfg_pkg_url | basename }}"
+    mode: '0644'
+
+- name: Instalar o lsfg-vk (RedHat)
+  become: true
+  dnf:
+    name: "/tmp/{{ lsfg_pkg_url | basename }}"
+    state: present
+    disable_gpg_check: yes
+  when: ansible_os_family == "RedHat"
+
+- name: Instalar o lsfg-vk (Debian)
+  become: true
+  apt:
+    deb: "/tmp/{{ lsfg_pkg_url | basename }}"
+    state: present
+  when: ansible_os_family == "Debian"
+
+# =============================
+# Discord (Flatpak - universal)
+# =============================
+- name: Instalar Discord
+  flatpak:
+    name: com.discordapp.Discord
+    state: present
+    remote: flathub
+
+# =============================
+# Heroic Games Launcher
+# =============================
+- name: Obter a URL da ultima release do Heroic
+  uri:
+    url: https://api.github.com/repos/Heroic-Games-Launcher/HeroicGamesLauncher/releases/latest
+    return_content: yes
+  register: heroic_release
+
+- name: Extrair URL do RPM x86_64 do Heroic (RedHat)
+  set_fact:
+    heroic_pkg_url: "{{ (heroic_release.json.assets | selectattr('name', 'match', 'Heroic-.*-linux-x86_64\\.rpm') | list)[0].browser_download_url }}"
+  when: ansible_os_family == "RedHat"
+
+- name: Extrair URL do DEB amd64 do Heroic (Debian)
+  set_fact:
+    heroic_pkg_url: "{{ (heroic_release.json.assets | selectattr('name', 'match', 'Heroic.*amd64\\.deb') | list)[0].browser_download_url }}"
+  when: ansible_os_family == "Debian"
+
+- name: Baixar o pacote do Heroic
+  get_url:
+    url: "{{ heroic_pkg_url }}"
+    dest: "/tmp/{{ heroic_pkg_url | basename }}"
+    mode: '0644'
+
+- name: Instalar o Heroic (RedHat)
+  become: true
+  dnf:
+    name: "/tmp/{{ heroic_pkg_url | basename }}"
+    state: present
+    disable_gpg_check: yes
+  when: ansible_os_family == "RedHat"
+
+- name: Instalar o Heroic (Debian)
+  become: true
+  apt:
+    deb: "/tmp/{{ heroic_pkg_url | basename }}"
+    state: present
+  when: ansible_os_family == "Debian"
+
+# =============================
+# Hydra
+# =============================
+- name: Obter a URL da ultima release do Hydra
+  uri:
+    url: https://api.github.com/repos/hydralauncher/hydra/releases/latest
+    return_content: yes
+  register: hydra_release
+
+- name: Extrair URL do RPM x86_64 do Hydra (RedHat)
+  set_fact:
+    hydra_pkg_url: "{{ (hydra_release.json.assets | selectattr('name', 'match', 'hydralauncher-.*x86_64\\.rpm') | list)[0].browser_download_url }}"
+  when: ansible_os_family == "RedHat"
+
+- name: Extrair URL do DEB amd64 do Hydra (Debian)
+  set_fact:
+    hydra_pkg_url: "{{ (hydra_release.json.assets | selectattr('name', 'match', 'hydralauncher.*amd64\\.deb') | list)[0].browser_download_url }}"
+  when: ansible_os_family == "Debian"
+
+- name: Baixar o pacote do Hydra
+  get_url:
+    url: "{{ hydra_pkg_url }}"
+    dest: "/tmp/{{ hydra_pkg_url | basename }}"
+    mode: '0644'
+
+- name: Instalar o Hydra (RedHat)
+  become: true
+  dnf:
+    name: "/tmp/{{ hydra_pkg_url | basename }}"
+    state: present
+    disable_gpg_check: yes
+  when: ansible_os_family == "RedHat"
+
+- name: Instalar o Hydra (Debian)
+  become: true
+  apt:
+    deb: "/tmp/{{ hydra_pkg_url | basename }}"
+    state: present
+  when: ansible_os_family == "Debian"
+
+# =============================
+# Steam
+# =============================
+- name: Instalar Steam (RedHat)
+  become: true
+  dnf:
+    name: "{{ steam_package }}"
+    state: present
+  when: ansible_os_family == "RedHat"
+
+- name: Instalar Steam (Debian)
+  become: true
+  apt:
+    name: "{{ steam_package }}"
+    state: present
+  when: ansible_os_family == "Debian"
+
+# =============================
+# Flatpaks (universais)
+# =============================
+- name: Instalar ProtonPlus
+  flatpak:
+    name: com.vysp3r.ProtonPlus
+    state: present
+    remote: flathub
+
+- name: Instalar Roblox
+  flatpak:
+    name: org.vinegarhq.Sober
+    state: present
+    remote: flathub
+
+# =============================
+# Limpeza de arquivos temporarios
+# =============================
+- name: Limpar pacotes baixados em /tmp
+  file:
+    path: "/tmp/{{ item }}"
+    state: absent
+  loop:
+    - "{{ lsfg_pkg_url | basename }}"
+    - "{{ heroic_pkg_url | basename }}"
+    - "{{ hydra_pkg_url | basename }}"

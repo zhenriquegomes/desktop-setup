@@ -1,0 +1,98 @@
+# =============================
+# Dependencias do kernel
+# =============================
+- name: Instalar dependencias do kernel (RedHat)
+  become: true
+  dnf:
+    name: "{{ kernel_dev_packages }}"
+    state: present
+    update_cache: yes
+  when: ansible_os_family == "RedHat"
+
+- name: Instalar dependencias do kernel (Debian)
+  become: true
+  apt:
+    name: "{{ kernel_dev_packages }}"
+    state: present
+    update_cache: yes
+  when: ansible_os_family == "Debian"
+
+# =============================
+# Drivers NVIDIA
+# =============================
+- name: Instalar drivers NVIDIA (RedHat)
+  become: true
+  dnf:
+    name: "{{ nvidia_packages }}"
+    state: present
+  when: ansible_os_family == "RedHat"
+
+- name: Adicionar PPA de drivers graficos (Debian)
+  become: true
+  apt_repository:
+    repo: ppa:graphics-drivers/ppa
+    state: present
+  when: ansible_os_family == "Debian"
+
+- name: Instalar drivers NVIDIA (Debian)
+  become: true
+  apt:
+    name: "{{ nvidia_packages }}"
+    state: present
+    update_cache: yes
+  when: ansible_os_family == "Debian"
+
+# =============================
+# LACT (GPU controller)
+# =============================
+- name: Baixar arquivo do repositorio LACT (RedHat)
+  become: true
+  get_url:
+    url: "https://copr.fedorainfracloud.org/coprs/ilyaz/LACT/repo/fedora-{{ ansible_distribution_major_version }}/ilyaz-LACT-fedora-{{ ansible_distribution_major_version }}.repo"
+    dest: /etc/yum.repos.d/ilyaz-LACT.repo
+    mode: '0644'
+    force: no
+  when: ansible_os_family == "RedHat"
+
+- name: Instalar LACT (RedHat)
+  become: true
+  dnf:
+    name: lact
+    state: present
+  when: ansible_os_family == "RedHat"
+
+- name: Obter URL da ultima release do LACT (Debian)
+  uri:
+    url: https://api.github.com/repos/ilya-zlobintsev/LACT/releases/latest
+    return_content: yes
+  register: lact_release
+  when: ansible_os_family == "Debian"
+
+- name: Extrair URL do .deb do LACT
+  set_fact:
+    lact_deb_url: "{{ (lact_release.json.assets | selectattr('name', 'match', '.*amd64\\.deb$') | list)[0].browser_download_url }}"
+  when: ansible_os_family == "Debian"
+
+- name: Baixar .deb do LACT
+  get_url:
+    url: "{{ lact_deb_url }}"
+    dest: "/tmp/{{ lact_deb_url | basename }}"
+    mode: '0644'
+  when: ansible_os_family == "Debian"
+
+- name: Instalar LACT (Debian)
+  become: true
+  apt:
+    deb: "/tmp/{{ lact_deb_url | basename }}"
+    state: present
+  when: ansible_os_family == "Debian"
+
+# =============================
+# Servico LACT
+# =============================
+- name: Habilitar e iniciar servico lactd
+  become: true
+  systemd:
+    name: lactd
+    enabled: yes
+    state: started

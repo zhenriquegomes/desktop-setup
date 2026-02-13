@@ -1,0 +1,52 @@
+- name: Configuracao do desktop Linux
+  hosts: local
+  become: true
+
+  pre_tasks:
+    - name: Detectar distribuicao
+      debug:
+        msg: "Distribuicao: {{ ansible_distribution }} {{ ansible_distribution_version }} ({{ ansible_os_family }})"
+      tags: always
+
+    - name: Normalizar familia do SO para derivados Debian
+      set_fact:
+        ansible_os_family: "Debian"
+      when: ansible_distribution in ["Zorin OS", "Linux Mint", "Pop!_OS"]
+      tags: always
+
+    - name: Verificar distribuicao suportada
+      assert:
+        that:
+          - ansible_os_family in ["Debian", "RedHat"]
+        fail_msg: "Distribuicao {{ ansible_os_family }} nao suportada. Use Debian/Ubuntu ou RedHat/Fedora."
+      tags: always
+
+    - name: Carregar variaveis da distribuicao
+      include_vars: "group_vars/{{ ansible_os_family }}.yml"
+      tags: always
+
+  roles:
+    - role: repos
+      tags: [repos]
+    - role: common
+      tags: [common]
+    - role: programming
+      tags: [programming]
+    - role: gpu
+      tags: [gpu]
+    - role: gaming
+      tags: [gaming]
+    - role: gnome_extensions
+      tags: [gnome, extensions]
+    - role: profile
+      tags: [profile]
+    - role: internet
+      tags: [internet]
+    - role: education
+      tags: [education]
+    - role: utilities
+      tags: [utilities]
+    - role: video
+      tags: [video]
+    - role: work
+      tags: [work]

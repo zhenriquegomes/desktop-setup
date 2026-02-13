@@ -1,6 +1,18 @@
-- name: Criar diretório de Pictures
+# =============================
+# Verificar se GNOME esta disponivel
+# =============================
+- name: Verificar se GNOME Shell esta disponivel
+  command: gnome-shell --version
+  register: gnome_check
+  changed_when: false
+  failed_when: false
+
+# =============================
+# Arquivos de perfil (universal)
+# =============================
+- name: Criar diretorio de Pictures
   file:
-    path: /home/{{ desktop_user }}/Pictures
+    path: "/home/{{ desktop_user }}/Pictures"
     state: directory
     owner: "{{ desktop_user }}"
     group: "{{ desktop_user }}"
@@ -22,18 +34,23 @@
     group: "{{ desktop_user }}"
     mode: '0644'
 
+# =============================
+# Configuracao GNOME (requer GNOME Shell)
+# =============================
 - name: Configurar papel de parede
   become: true
   become_user: "{{ desktop_user }}"
   command: >
     dbus-run-session gsettings set org.gnome.desktop.background picture-uri
     "file:///home/{{ desktop_user }}/Pictures/{{ wallpaper_file }}"
+  when: gnome_check.rc == 0
 
-- name: Configurar opções do papel de parede
+- name: Configurar opcoes do papel de parede
   become: true
   become_user: "{{ desktop_user }}"
   command: >
     dbus-run-session gsettings set org.gnome.desktop.background picture-options 'zoom'
+  when: gnome_check.rc == 0
 
 - name: Configurar papel de parede da tela de bloqueio
   become: true
@@ -41,8 +58,13 @@
   command: >
     dbus-run-session gsettings set org.gnome.desktop.screensaver picture-uri
     "file:///home/{{ desktop_user }}/Pictures/{{ wallpaper_file }}"
+  when: gnome_check.rc == 0
 
+# =============================
+# AccountsService (universal)
+# =============================
 - name: Copiar avatar para AccountsService
+  become: true
   copy:
     src: "files/{{ profile_photo }}"
     dest: "/var/lib/AccountsService/icons/{{ desktop_user }}"
@@ -51,6 +73,7 @@
     mode: '0644'
 
 - name: Configurar AccountsService para usar avatar
+  become: true
   lineinfile:
     path: "/var/lib/AccountsService/users/{{ desktop_user }}"
     regexp: '^Icon='

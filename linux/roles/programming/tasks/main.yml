@@ -1,0 +1,130 @@
+# =============================
+# Zsh
+# =============================
+- name: Instalar Zsh (RedHat)
+  become: true
+  dnf:
+    name: "{{ zsh_package }}"
+    state: present
+  when: ansible_os_family == "RedHat"
+
+- name: Instalar Zsh (Debian)
+  become: true
+  apt:
+    name: "{{ zsh_package }}"
+    state: present
+    update_cache: yes
+  when: ansible_os_family == "Debian"
+
+- name: Definir Zsh como shell padrao do usuario {{ desktop_user }}
+  become: true
+  user:
+    name: "{{ desktop_user }}"
+    shell: /bin/zsh
+
+- name: Instalar Oh My Zsh de forma nao interativa
+  become: false
+  shell: |
+    export RUNZSH=no
+    export CHSH=no
+    curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh -o /tmp/ohmyzsh-install.sh
+    sh /tmp/ohmyzsh-install.sh
+  args:
+    creates: "/home/{{ desktop_user }}/.oh-my-zsh"
+
+# =============================
+# LazyGit
+# =============================
+- name: Baixar arquivo do repositorio LazyGit (RedHat)
+  become: true
+  get_url:
+    url: "https://copr.fedorainfracloud.org/coprs/dejan/lazygit/repo/fedora-{{ ansible_distribution_major_version }}/dejan-lazygit-fedora-{{ ansible_distribution_major_version }}.repo"
+    dest: /etc/yum.repos.d/dejan-lazygit.repo
+    mode: '0644'
+    force: no
+  when: ansible_os_family == "RedHat"
+
+- name: Instalar Lazygit (RedHat)
+  become: true
+  dnf:
+    name: lazygit
+    state: present
+  when: ansible_os_family == "RedHat"
+
+- name: Obter URL da ultima release do LazyGit (Debian)
+  uri:
+    url: https://api.github.com/repos/jesseduffield/lazygit/releases/latest
+    return_content: yes
+  register: lazygit_release
+  when: ansible_os_family == "Debian"
+
+- name: Extrair URL do tarball do LazyGit
+  set_fact:
+    lazygit_tar_url: "{{ (lazygit_release.json.assets | selectattr('name', 'match', '.*linux_x86_64\\.tar\\.gz$') | list)[0].browser_download_url }}"
+  when: ansible_os_family == "Debian"
+
+- name: Baixar tarball do LazyGit
+  get_url:
+    url: "{{ lazygit_tar_url }}"
+    dest: "/tmp/lazygit.tar.gz"
+    mode: '0644'
+  when: ansible_os_family == "Debian"
+
+- name: Instalar LazyGit em /usr/local/bin (Debian)
+  become: true
+  shell: tar xzf /tmp/lazygit.tar.gz -C /usr/local/bin lazygit
+  args:
+    creates: /usr/local/bin/lazygit
+  when: ansible_os_family == "Debian"
+
+# =============================
+# LazyVim
+# =============================
+- name: Adicionar PPA do Neovim (Debian)
+  become: true
+  apt_repository:
+    repo: ppa:neovim-ppa/unstable
+    state: present
+  when: ansible_os_family == "Debian"
+
+- name: Instalar dependencias LazyVim (RedHat)
+  become: true
+  dnf:
+    name: "{{ lazyvim_deps }}"
+    state: present
+  when: ansible_os_family == "RedHat"
+
+- name: Instalar dependencias LazyVim (Debian)
+  become: true
+  apt:
+    name: "{{ lazyvim_deps }}"
+    state: present
+    update_cache: yes
+  when: ansible_os_family == "Debian"
+
+- name: Instalar tree-sitter-cli via npm
+  become: true
+  npm:
+    name: tree-sitter-cli
+    global: yes
+
+- name: Clonar LazyVim starter
+  become: false
+  shell: git clone https://github.com/LazyVim/starter "/home/{{ desktop_user }}/.config/nvim"
+  args:
+    creates: "/home/{{ desktop_user }}/.config/nvim"
+
+- name: Remover diretorio .git do LazyVim starter
+  become: false
+  file:
+    path: "/home/{{ desktop_user }}/.config/nvim/.git"
+    state: absent
+
+# =============================
+# Podman
+# =============================
+- name: Instalar Podman
+  flatpak:
+    name: io.podman_desktop.PodmanDesktop
+    state: present
+    remote: flathub
